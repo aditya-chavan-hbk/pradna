@@ -1,0 +1,35 @@
+# Backend - Maven
+backend/pradna-api/target/
+backend/pradna-api/.classpath
+backend/pradna-api/.project
+backend/pradna-api/.settings/
+backend/pradna-api/*.jar
+backend/pradna-api/.idea/
+backend/pradna-api/*.iml
+
+# Frontend - Node
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+.project
+.classpath
+*.class
+
+# General
+*.log
+*.tmp
+.env
+.gradle
+
