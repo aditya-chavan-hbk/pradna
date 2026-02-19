@@ -1,60 +1,137 @@
 <template>
   <div id="app" class="app-container">
-    <header class="app-header">
-      <h1>Pradna - Full Stack Application</h1>
-      <nav class="app-nav">
-        <a href="#home">Home</a>
-        <a href="#about">About</a>
-        <a href="#contact">Contact</a>
-      </nav>
-    </header>
+    <!-- Route-based content -->
+    <HomePage v-if="currentPage === 'home'" @login="openLoginDialog" />
+    <AdminWelcome v-else-if="currentPage === 'adminWelcome'" :username="loggedInUser" @logout="logout" />
+    <UserWelcome v-else-if="currentPage === 'userWelcome'" :username="loggedInUser" @logout="logout" />
 
-    <main class="app-main">
-      <section class="hero">
-        <h2>Welcome to Pradna</h2>
-        <p>A modern full-stack application with Java backend and Vue.js frontend</p>
-        <button @click="fetchData" class="btn-primary">Load Data from Backend</button>
-      </section>
+    <!-- Login Dialog Modal -->
+    <LoginDialog
+      v-if="showLoginDialog && !showSignupDialog"
+      @close="showLoginDialog = false"
+      @login="handleLogin"
+      @switchToSignup="switchToSignup"
+    />
 
-      <section v-if="data" class="data-section">
-        <h3>Backend Response:</h3>
-        <pre>{{ JSON.stringify(data, null, 2) }}</pre>
-      </section>
-
-      <HelloWorld />
-    </main>
-
-    <footer class="app-footer">
-      <p>&copy; 2026 Pradna Project. All rights reserved.</p>
-    </footer>
+    <!-- Signup Dialog Modal -->
+    <SignupDialog
+      v-if="showSignupDialog && !showLoginDialog"
+      @close="showSignupDialog = false"
+      @signup="handleSignup"
+      @switchToLogin="switchToLogin"
+    />
   </div>
 </template>
 
 <script>
-import HelloWorld from './components/HelloWorld.vue'
+import HomePage from './components/HomePage.vue'
+import LoginDialog from './components/LoginDialog.vue'
+import SignupDialog from './components/SignupDialog.vue'
+import AdminWelcome from './components/AdminWelcome.vue'
+import UserWelcome from './components/UserWelcome.vue'
 
 export default {
   name: 'App',
   components: {
-    HelloWorld
+    HomePage,
+    LoginDialog,
+    SignupDialog,
+    AdminWelcome,
+    UserWelcome
   },
   data() {
     return {
-      data: null
+      currentPage: 'home',
+      showLoginDialog: false,
+      showSignupDialog: false,
+      loggedInUser: null,
+      userRole: null
     }
   },
   methods: {
-    fetchData() {
-      fetch('http://localhost:8080/api/hello')
-        .then(response => response.json())
-        .then(data => {
-          this.data = data
-          console.log('Data from backend:', data)
+    openLoginDialog() {
+      this.showLoginDialog = true
+    },
+    switchToSignup() {
+      this.showLoginDialog = false
+      this.showSignupDialog = true
+    },
+    switchToLogin() {
+      this.showSignupDialog = false
+      this.showLoginDialog = true
+    },
+    async handleLogin(loginData) {
+      try {
+        const response = await fetch('http://localhost:8080/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(loginData)
         })
-        .catch(error => {
-          console.error('Error fetching data:', error)
-          alert('Could not connect to backend. Make sure the Java server is running on port 8080')
+
+        const data = await response.json()
+
+        if (data.status === 'success') {
+          const { username, userType } = data
+          this.loggedInUser = username
+          this.userRole = userType
+          this.showLoginDialog = false
+
+          if (userType === 'admin') {
+            this.currentPage = 'adminWelcome'
+          } else {
+            this.currentPage = 'userWelcome'
+          }
+        } else {
+          // Show error message to user
+          alert('Login failed: ' + data.message)
+        }
+      } catch (error) {
+        console.error('Login error:', error)
+        alert('An error occurred during login. Please try again.')
+      }
+    },
+    async handleSignup(signupData) {
+      try {
+        // Prepare data for backend
+        const payload = {
+          fullname: signupData.fullname,
+          email: signupData.email,
+          username: signupData.username,
+          password: signupData.password,
+          userType: signupData.userType,
+          group: signupData.group || signupData.teamname,
+          adminName: signupData.adminname,
+          teamname: signupData.teamname
+        }
+
+        const response = await fetch('http://localhost:8080/api/auth/signup', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
         })
+
+        const data = await response.json()
+
+        if (data.status === 'success') {
+          alert(`Welcome ${signupData.fullname}! Your account has been created successfully.`)
+          this.showSignupDialog = false
+          this.showLoginDialog = true
+        } else {
+          alert('Signup failed: ' + data.message)
+        }
+      } catch (error) {
+        console.error('Signup error:', error)
+        alert('An error occurred during signup. Please try again.')
+      }
+    },
+    logout() {
+      this.loggedInUser = null
+      this.userRole = null
+      this.currentPage = 'home'
     }
   }
 }
@@ -68,109 +145,6 @@ export default {
   min-height: 100vh;
   margin: 0;
   padding: 0;
-}
-
-.app-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  padding: 2rem;
-  text-align: center;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-.app-header h1 {
-  margin: 0 0 1rem 0;
-  font-size: 2.5rem;
-}
-
-.app-nav {
-  display: flex;
-  justify-content: center;
-  gap: 2rem;
-}
-
-.app-nav a {
-  color: white;
-  text-decoration: none;
-  font-weight: 500;
-  transition: opacity 0.3s;
-}
-
-.app-nav a:hover {
-  opacity: 0.8;
-}
-
-.app-main {
-  flex: 1;
-  padding: 2rem;
-  max-width: 1200px;
-  margin: 0 auto;
-  width: 100%;
-}
-
-.hero {
-  text-align: center;
-  padding: 2rem 0;
-}
-
-.hero h2 {
-  font-size: 2rem;
-  margin-bottom: 1rem;
-  color: #333;
-}
-
-.hero p {
-  font-size: 1.1rem;
-  color: #666;
-  margin-bottom: 2rem;
-}
-
-.btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  padding: 0.8rem 2rem;
-  border: none;
-  border-radius: 4px;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-}
-
-.data-section {
-  background: #f5f5f5;
-  padding: 1.5rem;
-  border-radius: 4px;
-  margin-top: 2rem;
-}
-
-.data-section h3 {
-  color: #333;
-  margin-top: 0;
-}
-
-.data-section pre {
-  background: white;
-  padding: 1rem;
-  border-radius: 4px;
-  overflow-x: auto;
-  border: 1px solid #ddd;
-}
-
-.app-footer {
-  background: #333;
-  color: white;
-  text-align: center;
-  padding: 2rem;
-  margin-top: 2rem;
-}
-
-.app-footer p {
-  margin: 0;
 }
 </style>
 
